@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "stream-watchdog": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/watchdog-mcp.mjs"
+      ]
+    }
+  }
+}

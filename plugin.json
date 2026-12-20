@@ -1,0 +1,18 @@
+{
+  "name": "stream-watchdog",
+  "displayName": "会话断流监控",
+  "description": "Antigravity plugin to detect long-thinking stream disconnects, silent stalls, API retry loops, and local proxy outages, with a live MCP App panel and Windows Toast alerts.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Latina-collab",
+    "url": "https://github.com/Latina-collab"
+  },
+  "homepage": "https://github.com/Latina-collab/antigravity-stream-watchdog",
+  "repository": "https://github.com/Latina-collab/antigravity-stream-watchdog",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开断流监控面板，看看当前有没有正在卡死或断流的会话",
+    "测试一下我的本地代理端口和 Clash 外部控制连通性",
+    "把长思考静默断流弹窗阈值改成 90 秒，并发送一次测试提醒"
+  ]
+}

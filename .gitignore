@@ -1,0 +1,12 @@
+# Local runtime state, user settings, and secrets
+data/
+config.json
+*.tmp
+*.log
+
+# Internal personal design notes
+docs/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>会话断流监控</title>
+<style>
+/*__INLINE_CSS__*/
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon" id="brandIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          <span>会话断流监控</span>
+          <span class="overall-pill ok" id="overallPill">值守中</span>
+        </div>
+        <div class="brand-sub" id="updatedSub">正在连接本地监控引擎…</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="muteBtn" type="button" title="切换静音">有声</button>
+      <button class="icon-btn" id="settingsBtn" type="button" title="展开/收起设置">设置</button>
+      <button class="icon-btn" id="refreshBtn" type="button" title="立即刷新">刷新</button>
+    </div>
+  </header>
+
+  <div class="global-banner hidden" id="globalBanner"></div>
+
+  <section class="status-strip">
+    <div class="metric-chip">
+      <span class="metric-label">运行中</span>
+      <span class="metric-val" id="mActive">0</span>
+    </div>
+    <div class="metric-chip">
+      <span class="metric-label">思考中</span>
+      <span class="metric-val" id="mThinking">0</span>
+    </div>
+    <div class="metric-chip" id="proxyPortChip">
+      <span class="metric-label">本地代理</span>
+      <span class="metric-val" id="mProxy">-</span>
+    </div>
+    <div class="metric-chip" id="clashChip">
+      <span class="metric-label">Clash 速率</span>
+      <span class="metric-val" id="mClash">未启用</span>
+    </div>
+  </section>
+
+  <section class="settings-panel hidden" id="settingsPanel">
+    <div class="panel-head">
+      <span>监控与代理设置</span>
+      <span class="hint-tag">保存至插件目录 config.json</span>
+    </div>
+
+    <div class="toggle-grid">
+      <label class="toggle-item">
+        <span>桌面弹窗提醒</span>
+        <input type="checkbox" id="cfgToast" />
+      </label>
+      <label class="toggle-item">
+        <span>系统提示音</span>
+        <input type="checkbox" id="cfgSound" />
+      </label>
+      <label class="toggle-item">
+        <span>子任务断流也弹窗</span>
+        <input type="checkbox" id="cfgSubagents" />
+      </label>
+      <label class="toggle-item">
+        <span>本地代理端口探活</span>
+        <input type="checkbox" id="cfgPortProbe" />
+      </label>
+    </div>
+
+    <div class="form-grid">
+      <label class="field">
+        <span>慢思考标黄 (秒)</span>
+        <input type="number" id="cfgWarnSec" min="10" max="3600" />
+      </label>
+      <label class="field">
+        <span>静默断流弹窗 (秒)</span>
+        <input type="number" id="cfgStallSec" min="15" max="7200" />
+      </label>
+      <label class="field">
+        <span>连续重试弹窗次数</span>
+        <input type="number" id="cfgRetryCount" min="1" max="10" />
+      </label>
+      <label class="field">
+        <span>瞬时重试宽限 (秒)</span>
+        <input type="number" id="cfgGraceSec" min="5" max="300" />
+      </label>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="form-grid">
+      <label class="field">
+        <span>本地代理地址</span>
+        <input type="text" id="cfgProxyHost" placeholder="127.0.0.1" />
+      </label>
+      <label class="field">
+        <span>本地代理端口</span>
+        <input type="number" id="cfgProxyPort" min="1" max="65535" />
+      </label>
+    </div>
+
+    <label class="toggle-item full">
+      <span>启用 Clash / Mihomo 外部控制流量探测</span>
+      <input type="checkbox" id="cfgCtrlEnabled" />
+    </label>
+
+    <div class="form-grid">
+      <label class="field">
+        <span>外部控制 URL</span>
+        <input type="text" id="cfgCtrlUrl" placeholder="http://127.0.0.1:9090" />
+      </label>
+      <label class="field">
+        <span id="secretLabel">外部控制密钥 (可选)</span>
+        <input type="password" id="cfgCtrlSecret" placeholder="留空则保持当前设置" autocomplete="off" />
+      </label>
+    </div>
+
+    <div class="proxy-note">
+      若本地代理客户端（如 Clash / Mihomo / FlClash）未开启 HTTP 外部控制端口，留关闭即可；插件会自动依赖 Hooks + 逐会话日志 + 端口探活工作。
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="saveCfgBtn" type="button">保存配置</button>
+      <button class="btn" id="testProxyBtn" type="button">测试代理</button>
+      <button class="btn" id="testAlertBtn" type="button">测试弹窗</button>
+      <button class="btn ghost hidden" id="clearSecretBtn" type="button">清除密钥</button>
+    </div>
+    <div class="probe-result hidden" id="probeResult"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <span class="section-title">活跃会话</span>
+      <label class="mini-check">
+        <input type="checkbox" id="showSubagentsChk" />
+        <span id="subagentCountLabel">显示子任务 (0)</span>
+      </label>
+    </div>
+    <div id="activeList" class="session-list"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head clickable" id="finishedToggle">
+      <span class="section-title" id="finishedTitle">近期已结束 (0)</span>
+      <span class="chev" id="finishedChev">展开</span>
+    </div>
+    <div id="finishedList" class="finished-list hidden"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="tabs">
+        <button class="tab active" id="tabLogs" type="button">流日志</button>
+        <button class="tab" id="tabAlerts" type="button">告警历史</button>
+      </div>
+      <button class="link-btn hidden" id="clearAlertsBtn" type="button">清空历史</button>
+    </div>
+    <div id="logFeed" class="feed-box"></div>
+  </section>
+
+  <div class="toast-bar" id="toastBar"></div>
+</div>
+
+<script type="module">
+/*__VENDOR_SDK__*/
+const { App, applyDocumentTheme, applyHostStyleVariables } = __MCP_EXT_APPS__;
+/*__INLINE_JS__*/
+</script>
+</body>
+</html>
